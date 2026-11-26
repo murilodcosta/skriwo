@@ -3,8 +3,10 @@ package com.murilodcosta.skriwo.exception;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
+import org.springframework.http.ResponseEntity;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.validation.BindingResult;
 import org.springframework.validation.FieldError;
@@ -94,6 +96,24 @@ class GlobalExceptionHandlerTest {
         assertThat(problemDetail.getStatus()).isEqualTo(HttpStatus.PAYLOAD_TOO_LARGE.value());
         assertThat(problemDetail.getTitle()).isEqualTo("Payload Too Large");
         assertThat(problemDetail.getDetail()).isEqualTo("Pad content exceeds maximum allowed limit of 200,000 characters (200 KB)");
+        assertThat(problemDetail.getProperties()).containsKey("timestamp");
+    }
+
+    @Test
+    @DisplayName("Should return 429 ProblemDetail with Retry-After header for RateLimitExceededException")
+    void shouldHandleRateLimitExceededException() {
+        RateLimitExceededException exception = new RateLimitExceededException(15L);
+
+        ResponseEntity<ProblemDetail> response = exceptionHandler.handleRateLimitExceededException(exception);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.TOO_MANY_REQUESTS);
+        assertThat(response.getHeaders().getFirst(HttpHeaders.RETRY_AFTER)).isEqualTo("15");
+
+        ProblemDetail problemDetail = response.getBody();
+        assertThat(problemDetail).isNotNull();
+        assertThat(problemDetail.getStatus()).isEqualTo(HttpStatus.TOO_MANY_REQUESTS.value());
+        assertThat(problemDetail.getTitle()).isEqualTo("Too Many Requests");
+        assertThat(problemDetail.getProperties()).containsEntry("retryAfterSeconds", 15L);
         assertThat(problemDetail.getProperties()).containsKey("timestamp");
     }
 
