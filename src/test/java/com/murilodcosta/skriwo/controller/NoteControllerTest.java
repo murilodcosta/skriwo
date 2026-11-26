@@ -27,6 +27,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -184,5 +185,28 @@ class NoteControllerTest {
                 .andExpect(status().isOk());
 
         verify(noteService).subscribeToNoteStream("my-note");
+    }
+
+    @Test
+    @DisplayName("Should return 429 Too Many Requests with Retry-After header when IP exceeds rate limit")
+    void shouldReturn429WhenRateLimitIsExceeded() throws Exception {
+        SseEmitter emitter = new SseEmitter();
+        when(noteService.subscribeToNoteStream("stream-note")).thenReturn(emitter);
+
+        String testClientIp = "203.0.113.99";
+
+        for (int i = 0; i < 30; i++) {
+            mockMvc.perform(get("/api/pads/stream-note/stream")
+                            .header("CF-Connecting-IP", testClientIp))
+                    .andExpect(status().isOk());
+        }
+
+        mockMvc.perform(get("/api/pads/stream-note/stream")
+                        .header("CF-Connecting-IP", testClientIp))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(header().exists("Retry-After"))
+                .andExpect(jsonPath("$.status").value(429))
+                .andExpect(jsonPath("$.title").value("Too Many Requests"))
+                .andExpect(jsonPath("$.retryAfterSeconds").isNumber());
     }
 }
