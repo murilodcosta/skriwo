@@ -3,388 +3,386 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Skriwo - Live Notepad (SSE)</title>
+    <title>Skriwo — Dev Test Console</title>
     <style>
         :root {
-            --bg-color: #0f172a;
-            --card-bg: #1e293b;
-            --border-color: #334155;
-            --text-primary: #f8fafc;
-            --text-secondary: #94a3b8;
-            --accent-color: #38bdf8;
-            --accent-hover: #0284c7;
-            --success-color: #22c55e;
-            --error-color: #ef4444;
-            --warning-color: #eab308;
+            --bg: #ffffff;
+            --surface: #fafafa;
+            --fg: #0a0a0a;
+            --muted: #666666;
+            --line: #e0e0e0;
+            --line-strong: #0a0a0a;
+            --inv-bg: #0a0a0a;
+            --inv-fg: #ffffff;
+            --font-ui: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+            --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --bg: #0a0a0a;
+                --surface: #111111;
+                --fg: #f5f5f5;
+                --muted: #888888;
+                --line: #262626;
+                --line-strong: #f5f5f5;
+                --inv-bg: #f5f5f5;
+                --inv-fg: #0a0a0a;
+            }
         }
 
         * {
             box-sizing: border-box;
             margin: 0;
             padding: 0;
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
         }
 
         body {
-            background-color: var(--bg-color);
-            color: var(--text-primary);
+            background-color: var(--bg);
+            color: var(--fg);
+            font-family: var(--font-ui);
             min-height: 100vh;
-            padding: 24px;
+            padding: 20px 24px;
             display: flex;
             flex-direction: column;
-            gap: 20px;
+            gap: 14px;
         }
 
+        /* Header & Controls */
         header {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            background-color: var(--card-bg);
-            padding: 16px 24px;
-            border-radius: 12px;
-            border: 1px solid var(--border-color);
+            padding-bottom: 12px;
+            border-bottom: 1px solid var(--line);
+            flex-wrap: wrap;
+            gap: 12px;
         }
 
-        .logo {
+        .brand {
             display: flex;
-            align-items: center;
+            align-items: baseline;
             gap: 10px;
-            font-size: 1.25rem;
-            font-weight: 700;
-            color: var(--accent-color);
         }
 
-        .status-badge {
-            display: inline-flex;
+        .brand h1 {
+            font-size: 1.15rem;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+        }
+
+        .brand span {
+            font-size: 0.78rem;
+            color: var(--muted);
+            font-family: var(--font-mono);
+        }
+
+        .toolbar {
+            display: flex;
             align-items: center;
             gap: 8px;
-            padding: 6px 14px;
-            border-radius: 20px;
-            font-size: 0.875rem;
-            font-weight: 600;
-            background-color: rgba(239, 68, 68, 0.15);
-            color: var(--error-color);
-            border: 1px solid rgba(239, 68, 68, 0.3);
-            transition: all 0.3s ease;
-        }
-
-        .status-badge.connected {
-            background-color: rgba(34, 197, 94, 0.15);
-            color: var(--success-color);
-            border-color: rgba(34, 197, 94, 0.3);
-        }
-
-        .status-dot {
-            width: 8px;
-            height: 8px;
-            border-radius: 50%;
-            background-color: currentColor;
-        }
-
-        .status-badge.connected .status-dot {
-            box-shadow: 0 0 10px var(--success-color);
-            animation: pulse 2s infinite;
-        }
-
-        @keyframes pulse {
-            0%, 100% { opacity: 1; }
-            50% { opacity: 0.4; }
-        }
-
-        .controls {
-            display: flex;
-            gap: 12px;
-            align-items: center;
-            background-color: var(--card-bg);
-            padding: 16px 24px;
-            border-radius: 12px;
-            border: 1px solid var(--border-color);
             flex-wrap: wrap;
         }
 
-        .path-group {
+        .slug-box {
             display: flex;
             align-items: center;
-            background: #0f172a;
-            border: 1px solid var(--border-color);
-            border-radius: 8px;
-            padding: 0 12px;
-            flex: 1;
-            min-width: 250px;
+            border: 1px solid var(--line);
+            background: var(--surface);
+            padding: 0 10px;
+            height: 34px;
+            font-family: var(--font-mono);
+            font-size: 0.85rem;
         }
 
-        .path-group span {
-            color: var(--text-secondary);
-            font-size: 0.95rem;
+        .slug-box:focus-within {
+            border-color: var(--line-strong);
+        }
+
+        .slug-box span {
+            color: var(--muted);
             user-select: none;
         }
 
-        .path-input {
+        .slug-input {
             background: transparent;
             border: none;
-            color: var(--text-primary);
-            padding: 10px 8px;
-            font-size: 0.95rem;
+            color: var(--fg);
+            font-family: var(--font-mono);
+            font-size: 0.85rem;
+            padding: 4px 6px;
             outline: none;
-            width: 100%;
+            width: 170px;
         }
 
         button {
             cursor: pointer;
-            border: none;
-            border-radius: 8px;
-            padding: 10px 18px;
+            font-family: var(--font-ui);
+            font-size: 0.82rem;
             font-weight: 600;
-            font-size: 0.9rem;
-            transition: all 0.2s ease;
+            height: 34px;
+            padding: 0 14px;
+            border: 1px solid var(--line-strong);
+            background: transparent;
+            color: var(--fg);
+            transition: opacity 0.15s ease;
         }
 
-        .btn-connect {
-            background-color: var(--accent-color);
-            color: #0f172a;
+        button:hover {
+            opacity: 0.75;
         }
 
-        .btn-connect:hover {
-            background-color: var(--accent-hover);
+        button.primary {
+            background: var(--inv-bg);
+            color: var(--inv-fg);
+            border-color: var(--inv-bg);
         }
 
-        .btn-save {
-            background-color: var(--success-color);
-            color: #0f172a;
+        button.subtle {
+            border-color: var(--line);
+            color: var(--muted);
+            height: 26px;
+            padding: 0 8px;
+            font-size: 0.75rem;
+        }
+
+        /* Developer Telemetry Bar */
+        .dev-bar {
             display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
+            padding: 8px 12px;
+            background: var(--surface);
+            border: 1px solid var(--line);
+            font-family: var(--font-mono);
+            font-size: 0.78rem;
+        }
+
+        .dev-metrics {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+
+        .metric {
+            display: inline-flex;
             align-items: center;
             gap: 6px;
         }
 
-        .btn-save:hover {
-            filter: brightness(1.1);
+        .metric-label {
+            color: var(--muted);
         }
 
+        .metric-value {
+            font-weight: 600;
+            color: var(--fg);
+        }
+
+        .dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background-color: var(--muted);
+            display: inline-block;
+        }
+
+        .dot.live {
+            background-color: var(--fg);
+            box-shadow: 0 0 0 2px var(--line);
+        }
+
+        /* Conflict Banner */
         .conflict-banner {
-            background-color: rgba(234, 179, 8, 0.15);
-            border: 1px solid var(--warning-color);
-            border-radius: 10px;
-            padding: 12px 20px;
+            border: 1px solid var(--line-strong);
+            background: var(--surface);
+            padding: 10px 14px;
             display: flex;
             justify-content: space-between;
             align-items: center;
-            gap: 15px;
+            gap: 12px;
             flex-wrap: wrap;
-            color: #fef08a;
-            font-size: 0.9rem;
-        }
-
-        .conflict-message {
-            display: flex;
-            align-items: center;
-            gap: 8px;
+            font-size: 0.85rem;
         }
 
         .conflict-actions {
             display: flex;
-            gap: 8px;
+            gap: 6px;
         }
 
-        .btn-conflict {
-            padding: 6px 12px;
-            border-radius: 6px;
-            font-size: 0.8rem;
-            font-weight: 600;
-        }
-
-        .btn-conflict.btn-server {
-            background-color: #38bdf8;
-            color: #0f172a;
-        }
-
-        .btn-conflict.btn-mine {
-            background-color: var(--warning-color);
-            color: #0f172a;
-        }
-
-        .btn-conflict.btn-dismiss {
-            background-color: transparent;
-            color: var(--text-secondary);
-            border: 1px solid var(--border-color);
-        }
-
-        .grid {
+        /* Main Workspace Grid */
+        .workspace {
             display: grid;
-            grid-template-columns: 2fr 1fr;
-            gap: 20px;
+            grid-template-columns: 1fr 340px;
+            gap: 14px;
             flex: 1;
+            min-height: 480px;
         }
 
         @media (max-width: 900px) {
-            .grid {
+            .workspace {
                 grid-template-columns: 1fr;
             }
         }
 
-        .editor-container {
-            background-color: var(--card-bg);
-            border-radius: 12px;
-            border: 1px solid var(--border-color);
+        .panel {
+            border: 1px solid var(--line);
             display: flex;
             flex-direction: column;
-            overflow: hidden;
+            background: var(--bg);
         }
 
-        .editor-header {
+        .panel-header {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            padding: 12px 18px;
-            border-bottom: 1px solid var(--border-color);
-            font-size: 0.875rem;
-            color: var(--text-secondary);
-        }
-
-        .editor-title-group {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-        }
-
-        .version-badge {
-            background: #334155;
-            color: var(--accent-color);
-            font-size: 0.75rem;
-            padding: 2px 8px;
-            border-radius: 12px;
-            font-weight: 600;
+            padding: 8px 12px;
+            border-bottom: 1px solid var(--line);
+            background: var(--surface);
+            font-size: 0.78rem;
+            font-family: var(--font-mono);
+            color: var(--muted);
         }
 
         textarea {
             flex: 1;
             width: 100%;
-            min-height: 450px;
-            padding: 18px;
+            min-height: 440px;
+            padding: 16px;
             background: transparent;
             border: none;
-            color: var(--text-primary);
-            font-size: 1.05rem;
+            color: var(--fg);
+            font-family: var(--font-mono);
+            font-size: 0.95rem;
             line-height: 1.6;
             resize: none;
             outline: none;
-            font-family: inherit;
         }
 
-        .log-container {
-            background-color: var(--card-bg);
-            border-radius: 12px;
-            border: 1px solid var(--border-color);
-            display: flex;
-            flex-direction: column;
-            max-height: 520px;
-        }
-
-        .log-header {
-            padding: 14px 18px;
-            border-bottom: 1px solid var(--border-color);
-            font-weight: 600;
-            font-size: 0.95rem;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-
+        /* Event Log */
         .log-list {
             flex: 1;
             overflow-y: auto;
-            padding: 12px;
+            max-height: 480px;
+            padding: 8px;
             display: flex;
             flex-direction: column;
-            gap: 8px;
-            font-family: monospace;
-            font-size: 0.85rem;
+            gap: 6px;
+            font-family: var(--font-mono);
+            font-size: 0.76rem;
         }
 
         .log-item {
-            padding: 8px 12px;
-            border-radius: 6px;
-            background-color: rgba(15, 23, 42, 0.6);
-            border-left: 3px solid var(--accent-color);
-        }
-
-        .log-item.update {
-            border-left-color: var(--success-color);
-        }
-
-        .log-item.sent {
-            border-left-color: #a855f7;
+            padding: 6px 8px;
+            border: 1px solid var(--line);
+            background: var(--surface);
+            line-height: 1.4;
         }
 
         .log-item.error {
-            border-left-color: var(--error-color);
+            border-color: var(--line-strong);
         }
 
-        .log-time {
-            color: var(--text-secondary);
-            font-size: 0.75rem;
-            margin-bottom: 4px;
+        .log-meta {
+            display: flex;
+            justify-content: space-between;
+            color: var(--muted);
+            font-size: 0.7rem;
+            margin-bottom: 2px;
+        }
+
+        .log-tag {
+            font-weight: 700;
+            color: var(--fg);
         }
     </style>
 </head>
 <body>
 
     <header>
-        <div class="logo">
-            <span>⚡ Skriwo</span>
-            <span style="font-weight: normal; font-size: 0.9rem; color: var(--text-secondary);">Real-Time SSE Sync</span>
+        <div class="brand">
+            <h1>SKRIWO</h1>
+            <span>dev-test-console</span>
         </div>
-        <div id="statusBadge" class="status-badge">
-            <span class="status-dot"></span>
-            <span id="statusText">Disconnected</span>
+
+        <div class="toolbar">
+            <div class="slug-box">
+                <span>/api/pads/</span>
+                <input type="text" id="slugInput" class="slug-input" value="my-note" placeholder="slug">
+            </div>
+            <button id="btnConnect" onclick="toggleConnection()">Connect SSE</button>
+            <button id="btnSave" class="primary" onclick="saveNote()">Save (PUT)</button>
         </div>
     </header>
 
-    <div class="controls">
-        <div class="path-group">
-            <span>/api/pads/</span>
-            <input type="text" id="slugInput" class="path-input" value="my-note" placeholder="enter pad slug...">
+    <!-- Developer Telemetry Bar -->
+    <div class="dev-bar">
+        <div class="dev-metrics">
+            <div class="metric">
+                <span id="statusDot" class="dot"></span>
+                <span class="metric-label">SSE:</span>
+                <span id="statusText" class="metric-value">Disconnected</span>
+            </div>
+            <div class="metric">
+                <span class="metric-label">Pad:</span>
+                <span id="noteInfo" class="metric-value">my-note</span>
+            </div>
+            <div class="metric">
+                <span class="metric-label">Version:</span>
+                <span id="versionBadge" class="metric-value">--</span>
+            </div>
+            <div class="metric">
+                <span class="metric-label">Last HTTP:</span>
+                <span id="lastHttpStatus" class="metric-value">--</span>
+            </div>
+            <div class="metric">
+                <span class="metric-label">Size:</span>
+                <span id="charCount" class="metric-value">0 / 200,000</span>
+            </div>
         </div>
-        <button id="btnConnect" class="btn-connect" onclick="toggleConnection()">Connect Stream</button>
-        <button id="btnSave" class="btn-save" onclick="saveNote()">
-            <span>💾</span> Save Pad (PUT)
-        </button>
+        <div class="dev-metrics">
+            <div class="metric">
+                <span class="metric-label">ClientId:</span>
+                <span id="clientIdDisplay" class="metric-value">--</span>
+            </div>
+            <div class="metric">
+                <span class="metric-label">Synced:</span>
+                <span id="lastUpdated" class="metric-value">--</span>
+            </div>
+        </div>
     </div>
 
+    <!-- 409 Conflict Banner -->
     <div id="conflictBanner" class="conflict-banner" style="display: none;">
-        <div class="conflict-message">
-            <span>⚠️</span>
-            <span><strong>Version Conflict:</strong> Someone edited this pad on the server (v<span id="conflictServerVersion"></span>). Choose an action:</span>
+        <div>
+            <strong>[409 CONFLICT]</strong> Server is at version <strong>v<span id="conflictServerVersion"></span></strong>. Choose how to resolve:
         </div>
         <div class="conflict-actions">
-            <button class="btn-conflict btn-server" onclick="resolveConflictKeepServer()">View Server Version</button>
-            <button class="btn-conflict btn-mine" onclick="resolveConflictKeepMine()">Overwrite with Mine</button>
-            <button class="btn-conflict btn-dismiss" onclick="dismissConflict()">Dismiss</button>
+            <button onclick="resolveConflictKeepServer()">Load Server Version</button>
+            <button class="primary" onclick="resolveConflictKeepMine()">Force Overwrite (Mine)</button>
+            <button class="subtle" onclick="dismissConflict()">Dismiss</button>
         </div>
     </div>
 
-    <div class="grid">
-        <div class="editor-container">
-            <div class="editor-header">
-                <div class="editor-title-group">
-                    <span id="noteInfo">Pad: my-note</span>
-                    <span id="versionBadge" class="version-badge">v0</span>
-                </div>
-                <span id="lastUpdated">Last updated: --</span>
+    <!-- Main Workspace -->
+    <div class="workspace">
+        <div class="panel">
+            <div class="panel-header">
+                <span>EDITOR BUFFER</span>
+                <span>UTF-8 / PLAIN TEXT</span>
             </div>
-            <textarea id="noteContent" placeholder="Type something here... Any updates sent via another tab or client will sync live on this screen!"></textarea>
+            <textarea id="noteContent" placeholder="Type pad content here..."></textarea>
         </div>
 
-        <div class="log-container">
-            <div class="log-header">
-                <span>Event Feed (SSE)</span>
-                <button onclick="clearLogs()" style="background: transparent; color: var(--text-secondary); padding: 4px 8px; font-size: 0.75rem;">Clear</button>
+        <div class="panel">
+            <div class="panel-header">
+                <span>NETWORK &amp; SSE LOG</span>
+                <button class="subtle" onclick="clearLogs()">Clear</button>
             </div>
-            <div id="logList" class="log-list">
-                <div class="log-item">
-                    <div class="log-time">System</div>
-                    <div>Ready. Click <b>Connect Stream</b> to begin.</div>
-                </div>
-            </div>
+            <div id="logList" class="log-list"></div>
         </div>
     </div>
 
@@ -398,25 +396,35 @@
         let lastKnownConflict = null;
 
         const slugInput = document.getElementById('slugInput');
-        const statusBadge = document.getElementById('statusBadge');
+        const statusDot = document.getElementById('statusDot');
         const statusText = document.getElementById('statusText');
         const btnConnect = document.getElementById('btnConnect');
         const noteContent = document.getElementById('noteContent');
         const noteInfo = document.getElementById('noteInfo');
         const versionBadge = document.getElementById('versionBadge');
+        const lastHttpStatus = document.getElementById('lastHttpStatus');
+        const charCount = document.getElementById('charCount');
+        const clientIdDisplay = document.getElementById('clientIdDisplay');
         const lastUpdated = document.getElementById('lastUpdated');
         const logList = document.getElementById('logList');
         const conflictBanner = document.getElementById('conflictBanner');
         const conflictServerVersion = document.getElementById('conflictServerVersion');
 
+        clientIdDisplay.innerText = myClientId.substring(0, 8);
+
+        noteContent.addEventListener('input', updateCharCount);
+
+        function updateCharCount() {
+            const len = noteContent.value.length;
+            charCount.innerText = `${len.toLocaleString()} / 200,000`;
+        }
+
         function updateVersionBadge(version) {
-            if (version === null || version === undefined) {
-                versionBadge.innerText = 'new (unsaved)';
-                versionBadge.style.color = 'var(--text-secondary)';
-            } else {
-                versionBadge.innerText = `v${version}`;
-                versionBadge.style.color = 'var(--accent-color)';
-            }
+            versionBadge.innerText = (version === null || version === undefined) ? 'new (null)' : `v${version}`;
+        }
+
+        function setHttpStatus(code, label = '') {
+            lastHttpStatus.innerText = label ? `${code} ${label}` : `${code}`;
         }
 
         function showConflictBanner(serverVersion, serverContent) {
@@ -435,8 +443,9 @@
                 currentVersion = lastKnownConflict.serverVersion;
                 noteContent.value = lastKnownConflict.serverContent || '';
                 updateVersionBadge(currentVersion);
+                updateCharCount();
                 hideConflictBanner();
-                logEvent('Conflict Resolved', `Loaded server version v${currentVersion}`, 'update');
+                logEvent('CONFLICT', `Loaded server version v${currentVersion}`);
             }
         }
 
@@ -444,7 +453,7 @@
             if (lastKnownConflict) {
                 currentVersion = lastKnownConflict.serverVersion;
                 hideConflictBanner();
-                logEvent('Resolving Conflict', `Overwriting with local version against server v${currentVersion}...`, 'sent');
+                logEvent('CONFLICT', `Overwriting server v${currentVersion} with local buffer...`);
                 await saveNote();
             }
         }
@@ -453,12 +462,15 @@
             hideConflictBanner();
         }
 
-        function logEvent(title, detail, type = 'default') {
+        function logEvent(tag, detail, isError = false) {
             const now = new Date().toLocaleTimeString();
             const item = document.createElement('div');
-            item.className = `log-item ${type}`;
+            item.className = isError ? 'log-item error' : 'log-item';
             item.innerHTML = `
-                <div class="log-time">${now} - ${title}</div>
+                <div class="log-meta">
+                    <span class="log-tag">[${tag}]</span>
+                    <span>${now}</span>
+                </div>
                 <div>${detail}</div>
             `;
             logList.prepend(item);
@@ -477,22 +489,33 @@
         async function loadInitialNote(slug) {
             try {
                 const response = await fetch(`/api/pads/${slug}`);
+                setHttpStatus(response.status);
+
                 if (response.ok) {
                     const data = await response.json();
                     currentVersion = data.version;
                     noteContent.value = data.content || '';
                     updateVersionBadge(currentVersion);
-                    lastUpdated.innerText = `Last updated: ${new Date(data.updatedAt || data.createdAt).toLocaleTimeString()}`;
-                    logEvent('GET Pad', `Initial content loaded (${(data.content || '').length} characters, v${data.version})`);
+                    updateCharCount();
+                    lastUpdated.innerText = new Date(data.updatedAt || data.createdAt).toLocaleTimeString();
+                    logEvent('GET 200', `Loaded /api/pads/${slug} (${(data.content || '').length} chars, v${data.version})`);
                 } else if (response.status === 404) {
                     currentVersion = null;
                     noteContent.value = '';
                     updateVersionBadge(null);
-                    lastUpdated.innerText = 'Last updated: --';
-                    logEvent('GET 404', 'Pad not created in database yet. Start typing to create it!');
+                    updateCharCount();
+                    lastUpdated.innerText = '--';
+                    logEvent('GET 404', `Pad '${slug}' does not exist yet. Save to create.`);
+                } else if (response.status === 429) {
+                    const retryAfter = response.headers.get('Retry-After') || '?';
+                    const err = await response.json().catch(() => ({}));
+                    logEvent('GET 429', `${err.detail || 'Rate limit exceeded'} (Retry-After: ${retryAfter}s)`, true);
+                } else {
+                    const err = await response.json().catch(() => ({}));
+                    logEvent(`GET ${response.status}`, err.detail || 'Failed to load pad', true);
                 }
             } catch (err) {
-                console.error("Failed to load initial pad:", err);
+                logEvent('NET ERR', err.message, true);
             }
         }
 
@@ -510,47 +533,45 @@
 
             disconnectStream();
 
-            logEvent('Connecting', `Opening SSE stream at: ${streamUrl}`);
+            noteInfo.innerText = slug;
             statusText.innerText = 'Connecting...';
+            logEvent('SSE', `Connecting to ${streamUrl}`);
 
             loadInitialNote(slug);
 
             eventSource = new EventSource(streamUrl);
 
             eventSource.onopen = () => {
-                statusBadge.classList.add('connected');
-                statusText.innerText = 'Live (Connected)';
-                btnConnect.innerText = 'Disconnect';
-                btnConnect.style.backgroundColor = 'var(--error-color)';
-                btnConnect.style.color = '#fff';
-                noteInfo.innerText = `Pad: ${slug}`;
-                logEvent('Connected', `Listening for real-time events on ${slug}`, 'update');
+                statusDot.classList.add('live');
+                statusText.innerText = 'Connected';
+                btnConnect.innerText = 'Disconnect SSE';
+                logEvent('SSE OPEN', `Subscribed to '${slug}'`);
             };
 
-            // Listen to named SSE event 'pad-updated'
             eventSource.addEventListener('pad-updated', (event) => {
                 try {
                     const data = JSON.parse(event.data);
-                    // Echo suppression: ignore updates sent by this client
                     if (data.clientId && data.clientId === myClientId) {
+                        logEvent('SSE ECHO', `Ignored own update (v${data.version})`);
                         return;
                     }
 
                     currentVersion = data.version;
                     noteContent.value = data.content || '';
                     updateVersionBadge(data.version);
+                    updateCharCount();
                     hideConflictBanner();
-                    lastUpdated.innerText = `Last updated: ${new Date().toLocaleTimeString()} (v${data.version})`;
-                    logEvent('⚡ SSE Received', `Pad updated by another client to v${data.version} (${(data.content || '').length} chars)`, 'update');
+                    lastUpdated.innerText = new Date().toLocaleTimeString();
+                    logEvent('SSE RECV', `Remote update -> v${data.version} (${(data.content || '').length} chars)`);
                 } catch (e) {
-                    logEvent('⚡ SSE Raw', event.data, 'update');
+                    logEvent('SSE RAW', event.data);
                 }
             });
 
-            eventSource.onerror = (err) => {
-                console.warn('SSE Error / Reconnecting...', err);
-                statusBadge.classList.remove('connected');
+            eventSource.onerror = () => {
+                statusDot.classList.remove('live');
                 statusText.innerText = 'Reconnecting...';
+                logEvent('SSE ERR', 'Stream interrupted or rate-limited (429). Reconnecting...', true);
             };
         }
 
@@ -558,12 +579,10 @@
             if (eventSource) {
                 eventSource.close();
                 eventSource = null;
-                statusBadge.classList.remove('connected');
+                statusDot.classList.remove('live');
                 statusText.innerText = 'Disconnected';
-                btnConnect.innerText = 'Connect Stream';
-                btnConnect.style.backgroundColor = 'var(--accent-color)';
-                btnConnect.style.color = '#0f172a';
-                logEvent('Disconnected', 'SSE connection closed.');
+                btnConnect.innerText = 'Connect SSE';
+                logEvent('SSE CLOSE', 'Stream closed by client');
             }
         }
 
@@ -572,12 +591,12 @@
             const content = noteContent.value;
 
             try {
-                logEvent('Sending PUT', `Saving pad (expected v${currentVersion !== null ? currentVersion : 'new'})...`, 'sent');
+                const expectedVerLabel = currentVersion !== null ? `v${currentVersion}` : 'null';
+                logEvent('PUT REQ', `Saving '${slug}' (expectedVersion=${expectedVerLabel}, ${content.length} chars)`);
+
                 const response = await fetch(`/api/pads/${slug}`, {
                     method: 'PUT',
-                    headers: {
-                        'Content-Type': 'application/json'
-                    },
+                    headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
                         content: content,
                         version: currentVersion,
@@ -585,28 +604,37 @@
                     })
                 });
 
+                setHttpStatus(response.status);
+
                 if (response.ok) {
                     const data = await response.json();
                     currentVersion = data.version;
                     updateVersionBadge(currentVersion);
                     hideConflictBanner();
-                    lastUpdated.innerText = `Last updated: ${new Date(data.updatedAt || data.createdAt || Date.now()).toLocaleTimeString()} (v${data.version})`;
-                    logEvent('PUT 200 OK', `Pad saved as v${data.version}!`, 'sent');
+                    lastUpdated.innerText = new Date(data.updatedAt || data.createdAt || Date.now()).toLocaleTimeString();
+                    logEvent('PUT 200', `Saved '${slug}' -> v${data.version}`);
                 } else if (response.status === 409) {
                     const error = await response.json();
                     showConflictBanner(error.currentVersion, error.currentContent);
-                    logEvent('PUT 409 Conflict', `Server is at v${error.currentVersion}. Conflict detected!`, 'error');
+                    logEvent('PUT 409', `Version conflict! Server is at v${error.currentVersion}`, true);
+                } else if (response.status === 413) {
+                    const error = await response.json().catch(() => ({}));
+                    logEvent('PUT 413', error.detail || 'Payload Too Large (> 200 KB)', true);
+                } else if (response.status === 429) {
+                    const retryAfter = response.headers.get('Retry-After') || '?';
+                    const error = await response.json().catch(() => ({}));
+                    logEvent('PUT 429', `${error.detail || 'Too Many Requests'} (Retry-After: ${retryAfter}s)`, true);
                 } else {
-                    const error = await response.json();
-                    logEvent('PUT Error', error.detail || 'Failed to save pad', 'error');
+                    const error = await response.json().catch(() => ({}));
+                    logEvent(`PUT ${response.status}`, error.detail || 'Request failed', true);
                 }
             } catch (err) {
-                logEvent('Network Error', err.message, 'error');
+                logEvent('NET ERR', err.message, true);
             }
         }
 
-        // Automatically connect to the default note on page load
         window.addEventListener('DOMContentLoaded', () => {
+            updateCharCount();
             connectStream();
         });
     </script>
