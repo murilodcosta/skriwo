@@ -466,13 +466,25 @@
             const now = new Date().toLocaleTimeString();
             const item = document.createElement('div');
             item.className = isError ? 'log-item error' : 'log-item';
-            item.innerHTML = `
-                <div class="log-meta">
-                    <span class="log-tag">[${tag}]</span>
-                    <span>${now}</span>
-                </div>
-                <div>${detail}</div>
-            `;
+
+            const meta = document.createElement('div');
+            meta.className = 'log-meta';
+
+            const tagSpan = document.createElement('span');
+            tagSpan.className = 'log-tag';
+            tagSpan.textContent = `[${tag}]`;
+
+            const timeSpan = document.createElement('span');
+            timeSpan.textContent = now;
+
+            meta.appendChild(tagSpan);
+            meta.appendChild(timeSpan);
+
+            const body = document.createElement('div');
+            body.textContent = detail;
+
+            item.appendChild(meta);
+            item.appendChild(body);
             logList.prepend(item);
         }
 
