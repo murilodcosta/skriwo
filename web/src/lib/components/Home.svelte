@@ -40,7 +40,7 @@
     <div class="home-box">
       <div class="brand-header">
         <h1 class="brand-title">skriwo</h1>
-        <p class="brand-subtitle">Sem login, sem cadastro. Só uma URL e uma folha em branco.</p>
+        <p class="brand-subtitle">sem login, sem cadastro. só uma url e uma página em branco.</p>
       </div>
 
       <form class="slug-form" onsubmit={handleSubmit} novalidate>
