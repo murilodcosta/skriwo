@@ -1,5 +1,7 @@
 <script lang="ts">
   import { normalizeSlug, validateSlug } from '../api/client';
+  import { i18n } from '../i18n.svelte';
+  import LanguageSelector from './LanguageSelector.svelte';
   import ThemeToggle from './ThemeToggle.svelte';
 
   interface Props {
@@ -34,6 +36,7 @@
 
 <div class="home-shell">
   <header class="home-topbar">
+    <LanguageSelector />
     <ThemeToggle />
   </header>
 
@@ -41,7 +44,7 @@
     <div class="home-box">
       <div class="brand-header">
         <h1 class="brand-title">skriwo</h1>
-        <p class="brand-subtitle">sem login, sem cadastro. só uma url e uma página em branco.</p>
+        <p class="brand-subtitle">{i18n.t.home.subtitle}</p>
       </div>
 
       <form class="slug-form" onsubmit={handleSubmit} novalidate>
@@ -53,14 +56,14 @@
             type="text"
             bind:value={rawInput}
             oninput={handleInput}
-            placeholder="minha-nota"
+            placeholder={i18n.t.home.placeholder}
             autocomplete="off"
             autocapitalize="off"
             spellcheck="false"
             autofocus
           />
         </label>
-        <button type="submit" class="go-btn" aria-label="Abrir ou criar nota">
+        <button type="submit" class="go-btn" aria-label={i18n.t.home.openButtonAria}>
           →
         </button>
       </form>
@@ -68,16 +71,16 @@
       {#if errorMessage}
         <p class="feedback error" role="alert">{errorMessage}</p>
       {:else if normalizedPreview && normalizedPreview !== rawInput.trim()}
-        <p class="feedback preview">abrirá como <span>/{normalizedPreview}</span></p>
+        <p class="feedback preview">{i18n.t.home.previewPrefix} <span>/{normalizedPreview}</span></p>
       {/if}
     </div>
   </main>
 
   <footer class="home-footer">
     <span class="copyright">© 2026 Murilo Dias da Costa</span>
-    <nav class="footer-links" aria-label="Links institucionais">
+    <nav class="footer-links" aria-label={i18n.t.home.footerNavAria}>
       <button type="button" class="footer-link" onclick={onOpenLegal}>
-        Privacidade &amp; Termos
+        {i18n.t.home.privacyTerms}
       </button>
       <span class="sep">·</span>
       <a
@@ -103,6 +106,7 @@
     display: flex;
     align-items: center;
     justify-content: flex-end;
+    gap: 8px;
     height: 44px;
     padding: 0 20px;
     flex-shrink: 0;

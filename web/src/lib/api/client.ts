@@ -1,3 +1,4 @@
+import { i18n } from '../i18n.svelte';
 import type { components } from './schema';
 
 export type NoteResponse = components['schemas']['NoteResponse'];
@@ -64,30 +65,31 @@ export function encodeSlugPath(slug: string): string {
  * Validates whether a raw slug conforms to backend rules (1-5 levels, 1-64 chars per level).
  */
 export function validateSlug(raw: string): { valid: true; slug: string } | { valid: false; reason: string } {
+  const v = i18n.t.validation;
   const trimmed = raw.trim().replace(/^\/+|\/+$/g, '');
   if (!trimmed) {
-    return { valid: false, reason: 'Digite um nome para a nota.' };
+    return { valid: false, reason: v.empty };
   }
 
   const rawSegments = trimmed.split('/');
   if (rawSegments.length > MAX_SLUG_DEPTH) {
-    return { valid: false, reason: `Máximo de ${MAX_SLUG_DEPTH} níveis de subpáginas permitidos.` };
+    return { valid: false, reason: v.maxDepth(MAX_SLUG_DEPTH) };
   }
 
   const normalizedSegments: string[] = [];
   for (const rawSeg of rawSegments) {
     const seg = normalizeSegment(rawSeg);
     if (!seg) {
-      return { valid: false, reason: 'Caminho inválido (evite barras duplas "//").' };
+      return { valid: false, reason: v.doubleSlashes };
     }
     if (seg.length > 64) {
-      return { valid: false, reason: 'Cada nível deve ter no máximo 64 caracteres.' };
+      return { valid: false, reason: v.maxSegmentLength };
     }
     if (RESERVED_SLUGS.has(seg)) {
-      return { valid: false, reason: `'${seg}' é um caminho reservado do sistema.` };
+      return { valid: false, reason: v.reserved(seg) };
     }
     if (!SEGMENT_REGEX.test(seg)) {
-      return { valid: false, reason: 'Use apenas letras sem acento, números, hífens e "/" para subpáginas.' };
+      return { valid: false, reason: v.invalidChars };
     }
     normalizedSegments.push(seg);
   }
@@ -103,6 +105,7 @@ export type FetchPadResult =
   | { status: 'error'; detail: string };
 
 export async function fetchPad(slug: string): Promise<FetchPadResult> {
+  const v = i18n.t.validation;
   try {
     const response = await fetch(`/api/pads/${encodeSlugPath(slug)}`);
     if (response.ok) {
@@ -115,19 +118,19 @@ export async function fetchPad(slug: string): Promise<FetchPadResult> {
       return { status: 'not_found', subpages };
     }
     if (response.status === 400) {
-      return { status: 'invalid_slug', detail: problem.detail || 'Nome de nota inválido.' };
+      return { status: 'invalid_slug', detail: problem.detail || v.invalidChars };
     }
     if (response.status === 429) {
       const retryHeader = Number(response.headers.get('Retry-After')) || problem.retryAfterSeconds || 5;
       return {
         status: 'rate_limited',
         retryAfter: retryHeader,
-        detail: problem.detail || 'Muitas requisições. Aguarde alguns segundos.'
+        detail: v.rateLimitedFetch
       };
     }
-    return { status: 'error', detail: problem.detail || 'Não foi possível carregar a nota.' };
+    return { status: 'error', detail: v.loadFailed };
   } catch {
-    return { status: 'error', detail: 'Sem conexão com o servidor.' };
+    return { status: 'error', detail: v.offline };
   }
 }
 
@@ -144,6 +147,7 @@ export async function savePad(
   content: string,
   version: number | null
 ): Promise<SavePadResult> {
+  const v = i18n.t.validation;
   try {
     const payload: UpdateNoteRequest = {
       content,
@@ -172,21 +176,21 @@ export async function savePad(
       };
     }
     if (response.status === 413) {
-      return { status: 'too_large', detail: problem.detail || 'Limite de 200 KB excedido.' };
+      return { status: 'too_large', detail: v.tooLarge };
     }
     if (response.status === 429) {
       const retryHeader = Number(response.headers.get('Retry-After')) || problem.retryAfterSeconds || 5;
       return {
         status: 'rate_limited',
         retryAfter: retryHeader,
-        detail: problem.detail || 'Limite de salvamentos atingido. Aguarde alguns segundos.'
+        detail: v.rateLimitedSave(retryHeader)
       };
     }
     if (response.status === 400) {
-      return { status: 'invalid_slug', detail: problem.detail || 'Nome de nota inválido.' };
+      return { status: 'invalid_slug', detail: problem.detail || v.invalidChars };
     }
-    return { status: 'error', detail: problem.detail || 'Erro ao salvar a nota.' };
+    return { status: 'error', detail: v.saveFailed };
   } catch {
-    return { status: 'error', detail: 'Sem conexão com o servidor.' };
+    return { status: 'error', detail: v.offline };
   }
 }

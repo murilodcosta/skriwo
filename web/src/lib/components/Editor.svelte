@@ -2,6 +2,8 @@
   import { tick } from 'svelte';
   import { fetchPad, MAX_SLUG_DEPTH, savePad, validateSlug } from '../api/client';
   import { subscribeToPadStream } from '../api/sse';
+  import { i18n } from '../i18n.svelte';
+  import LanguageSelector from './LanguageSelector.svelte';
   import ThemeToggle from './ThemeToggle.svelte';
 
   interface Props {
@@ -48,17 +50,17 @@
   let statusLabel = $derived.by(() => {
     switch (status) {
       case 'carregando':
-        return 'Carregando…';
+        return i18n.t.editor.statusLoading;
       case 'salvando':
-        return 'Salvando…';
+        return i18n.t.editor.statusSaving;
       case 'salvo':
-        return 'Salvo';
+        return i18n.t.editor.statusSaved;
       case 'reconectando':
-        return 'Reconectando…';
+        return i18n.t.editor.statusReconnecting;
       case 'conflito':
-        return 'Conflito';
+        return i18n.t.editor.statusConflict;
       case 'erro':
-        return errorDetail || 'Erro';
+        return errorDetail || i18n.t.editor.statusError;
     }
   });
 
@@ -122,7 +124,7 @@
     }
     if (content.length > MAX_CHARS) {
       status = 'erro';
-      errorDetail = 'Limite de 200 KB excedido';
+      errorDetail = i18n.t.validation.tooLarge;
       return;
     }
     if (saveInFlight) {
@@ -156,10 +158,10 @@
         status = 'conflito';
       } else if (result.status === 'too_large') {
         status = 'erro';
-        errorDetail = 'Limite de 200 KB excedido';
+        errorDetail = i18n.t.validation.tooLarge;
       } else if (result.status === 'rate_limited') {
         status = 'erro';
-        errorDetail = `Aguarde ${result.retryAfter}s para salvar`;
+        errorDetail = i18n.t.validation.rateLimitedSave(result.retryAfter);
       } else {
         status = 'erro';
         errorDetail = result.detail;
@@ -296,8 +298,8 @@
 
 <div class="editor-shell">
   <header class="topbar">
-    <nav class="topbar-left" aria-label="Caminho da nota">
-      <button type="button" class="brand-link" onclick={onBackHome} aria-label="Voltar para o início">
+    <nav class="topbar-left" aria-label={i18n.t.editor.breadcrumbAria}>
+      <button type="button" class="brand-link" onclick={onBackHome} aria-label={i18n.t.editor.backHomeAria}>
         skriwo
       </button>
       {#each breadcrumbSegments as seg (seg.fullPath)}
@@ -326,6 +328,7 @@
         <span class="status-dot"></span>
         <span>{statusLabel}</span>
       </span>
+      <LanguageSelector />
       <ThemeToggle />
     </div>
   </header>
@@ -333,9 +336,9 @@
   {#if subpages.length > 0 || canCreateChildSubpage}
     <div class="subpages-bar">
       <div class="subpages-list">
-        <span class="subpages-label">subpáginas:</span>
+        <span class="subpages-label">{i18n.t.editor.subpagesLabel}</span>
         {#if subpages.length === 0}
-          <span class="subpages-empty">nenhuma criada</span>
+          <span class="subpages-empty">{i18n.t.editor.subpagesEmpty}</span>
         {:else}
           {#each subpages as childSlug (childSlug)}
             <button
@@ -358,7 +361,7 @@
                 subpageError = '';
               }}
             >
-              + nova
+              {i18n.t.editor.subpageNewBtn}
             </button>
           {:else}
             <form class="subpage-form" onsubmit={handleSubpageCreateSubmit}>
@@ -368,7 +371,7 @@
                 type="text"
                 class="subpage-input"
                 bind:value={newSubpageInput}
-                placeholder="nome-da-subpagina"
+                placeholder={i18n.t.editor.subpageInputPlaceholder}
                 autofocus
                 onkeydown={(e) => {
                   if (e.key === 'Escape') {
@@ -377,7 +380,7 @@
                   }
                 }}
               />
-              <button type="submit" class="subpage-confirm-btn">ir →</button>
+              <button type="submit" class="subpage-confirm-btn">{i18n.t.editor.subpageGoBtn}</button>
               <button
                 type="button"
                 class="subpage-cancel-btn"
@@ -401,13 +404,13 @@
 
   {#if conflictData}
     <div class="conflict-bar" role="alert">
-      <span class="conflict-text">Alguém editou esta nota.</span>
+      <span class="conflict-text">{i18n.t.editor.conflictNotice}</span>
       <div class="conflict-actions">
         <button type="button" class="conflict-btn" onclick={acceptServerVersion}>
-          Ver a deles
+          {i18n.t.editor.conflictViewTheirs}
         </button>
         <button type="button" class="conflict-btn primary" onclick={keepMyVersion}>
-          Manter a minha
+          {i18n.t.editor.conflictKeepMine}
         </button>
       </div>
     </div>
@@ -419,9 +422,9 @@
       bind:value={content}
       oninput={handleInput}
       onkeydown={handleKeyDown}
-      placeholder="Comece a escrever…"
+      placeholder={i18n.t.editor.textareaPlaceholder}
       spellcheck="true"
-      aria-label="Conteúdo da nota {slug}"
+      aria-label={i18n.t.editor.textareaAria(slug)}
     ></textarea>
   </main>
 </div>
@@ -508,7 +511,7 @@
   .topbar-right {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 8px;
     flex-shrink: 0;
   }
 
@@ -518,6 +521,7 @@
     gap: 6px;
     color: var(--muted);
     font-size: 0.78rem;
+    margin-right: 4px;
   }
 
   .status-dot {

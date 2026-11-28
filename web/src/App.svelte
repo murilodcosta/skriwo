@@ -4,6 +4,7 @@
   import Editor from './lib/components/Editor.svelte';
   import LegalModal from './lib/components/LegalModal.svelte';
   import { validateSlug } from './lib/api/client';
+  import { i18n } from './lib/i18n.svelte';
 
   type RouteView =
     | { kind: 'home' }
@@ -28,9 +29,9 @@
     if (view.kind === 'home') {
       document.title = 'Skriwo';
     } else if (view.kind === 'legal') {
-      document.title = 'Privacidade & Termos — Skriwo';
+      document.title = i18n.t.legal.pageTitle;
     } else {
-      document.title = `${view.slug} — Skriwo`;
+      document.title = `${view.slug} | Skriwo`;
     }
   }
 

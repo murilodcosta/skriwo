@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { i18n } from '../i18n.svelte';
   import { theme } from '../theme.svelte';
 </script>
 
@@ -6,10 +7,10 @@
   type="button"
   class="theme-toggle"
   onclick={theme.toggle}
-  aria-label={theme.mode === 'dark' ? 'Ativar modo claro' : 'Ativar modo escuro'}
-  title={theme.mode === 'dark' ? 'Modo claro' : 'Modo escuro'}
+  aria-label={theme.mode === 'dark' ? i18n.t.theme.switchToLightAria : i18n.t.theme.switchToDarkAria}
+  title={theme.mode === 'dark' ? i18n.t.theme.switchToLightAria : i18n.t.theme.switchToDarkAria}
 >
-  {theme.mode === 'dark' ? '☀ claro' : '☾ escuro'}
+  {theme.mode === 'dark' ? i18n.t.theme.lightLabel : i18n.t.theme.darkLabel}
 </button>
 
 <style>
