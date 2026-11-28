@@ -174,4 +174,16 @@ class NoteIntegrationTest {
                     .contains("\"clientId\":\"client-sender\"");
         }
     }
+
+    @Test
+    @DisplayName("GET /v3/api-docs should expose OpenAPI 3 specification for Skriwo API")
+    void shouldExposeOpenApiContractAtV3ApiDocs() throws Exception {
+        mockMvc.perform(get("/v3/api-docs"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.info.title").value("Skriwo API"))
+                .andExpect(jsonPath("$.paths['/api/pads/{slug}']").exists())
+                .andExpect(jsonPath("$.paths['/api/pads/{slug}/stream']").exists())
+                .andExpect(jsonPath("$.components.schemas.NoteResponse").exists())
+                .andExpect(jsonPath("$.components.schemas.UpdateNoteRequest").exists());
+    }
 }
