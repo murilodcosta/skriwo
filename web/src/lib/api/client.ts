@@ -10,7 +10,9 @@ export const CLIENT_ID: string =
     ? crypto.randomUUID()
     : 'client-' + Math.random().toString(36).substring(2, 10);
 
-const SLUG_REGEX = /^[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?$/;
+export const MAX_SLUG_DEPTH = 5;
+
+const SEGMENT_REGEX = /^[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?$/;
 const RESERVED_SLUGS = new Set([
   'api',
   'actuator',
@@ -18,59 +20,100 @@ const RESERVED_SLUGS = new Set([
   'r',
   'admin',
   'static',
-  'health'
+  'health',
+  'stream',
+  'legal',
+  'privacy'
 ]);
 
-/**
- * Normalizes a raw user input into a URL-friendly slug, matching backend SlugValidator.
- */
-export function normalizeSlug(raw: string): string {
-  return raw
+function normalizeSegment(rawSegment: string): string {
+  return rawSegment
     .trim()
     .toLowerCase()
     .replace(/[\s_]+/g, '-')
     .replace(/-+/g, '-')
-    .replace(/^-|-$/g, '');
+    .replace(/^-+|-+$/g, '');
 }
 
 /**
- * Validates whether a normalized slug conforms to backend rules.
+ * Normalizes a raw user input into a URL-friendly (potentially nested) slug,
+ * matching backend SlugValidator.
+ */
+export function normalizeSlug(raw: string): string {
+  const trimmed = raw.trim().replace(/^\/+|\/+$/g, '');
+  if (!trimmed) {
+    return '';
+  }
+  return trimmed
+    .split('/')
+    .map(normalizeSegment)
+    .join('/');
+}
+
+/**
+ * Encodes each segment of a slug while preserving '/' separators for URL paths.
+ */
+export function encodeSlugPath(slug: string): string {
+  return slug
+    .split('/')
+    .map((segment) => encodeURIComponent(segment))
+    .join('/');
+}
+
+/**
+ * Validates whether a raw slug conforms to backend rules (1-5 levels, 1-64 chars per level).
  */
 export function validateSlug(raw: string): { valid: true; slug: string } | { valid: false; reason: string } {
-  const slug = normalizeSlug(raw);
-  if (!slug) {
+  const trimmed = raw.trim().replace(/^\/+|\/+$/g, '');
+  if (!trimmed) {
     return { valid: false, reason: 'Digite um nome para a nota.' };
   }
-  if (slug.length > 64) {
-    return { valid: false, reason: 'O nome deve ter no máximo 64 caracteres.' };
+
+  const rawSegments = trimmed.split('/');
+  if (rawSegments.length > MAX_SLUG_DEPTH) {
+    return { valid: false, reason: `Máximo de ${MAX_SLUG_DEPTH} níveis de subpáginas permitidos.` };
   }
-  if (RESERVED_SLUGS.has(slug)) {
-    return { valid: false, reason: `'${slug}' é um caminho reservado do sistema.` };
+
+  const normalizedSegments: string[] = [];
+  for (const rawSeg of rawSegments) {
+    const seg = normalizeSegment(rawSeg);
+    if (!seg) {
+      return { valid: false, reason: 'Caminho inválido (evite barras duplas "//").' };
+    }
+    if (seg.length > 64) {
+      return { valid: false, reason: 'Cada nível deve ter no máximo 64 caracteres.' };
+    }
+    if (RESERVED_SLUGS.has(seg)) {
+      return { valid: false, reason: `'${seg}' é um caminho reservado do sistema.` };
+    }
+    if (!SEGMENT_REGEX.test(seg)) {
+      return { valid: false, reason: 'Use apenas letras sem acento, números, hífens e "/" para subpáginas.' };
+    }
+    normalizedSegments.push(seg);
   }
-  if (!SLUG_REGEX.test(slug)) {
-    return { valid: false, reason: 'Use apenas letras sem acento, números e hífens.' };
-  }
-  return { valid: true, slug };
+
+  return { valid: true, slug: normalizedSegments.join('/') };
 }
 
 export type FetchPadResult =
   | { status: 'ok'; pad: NoteResponse }
-  | { status: 'not_found' }
+  | { status: 'not_found'; subpages: string[] }
   | { status: 'invalid_slug'; detail: string }
   | { status: 'rate_limited'; retryAfter: number; detail: string }
   | { status: 'error'; detail: string };
 
 export async function fetchPad(slug: string): Promise<FetchPadResult> {
   try {
-    const response = await fetch(`/api/pads/${encodeURIComponent(slug)}`);
+    const response = await fetch(`/api/pads/${encodeSlugPath(slug)}`);
     if (response.ok) {
       const pad = (await response.json()) as NoteResponse;
       return { status: 'ok', pad };
     }
-    if (response.status === 404) {
-      return { status: 'not_found' };
-    }
     const problem = (await response.json().catch(() => ({}))) as ProblemDetail;
+    if (response.status === 404) {
+      const subpages = Array.isArray(problem.subpages) ? problem.subpages : [];
+      return { status: 'not_found', subpages };
+    }
     if (response.status === 400) {
       return { status: 'invalid_slug', detail: problem.detail || 'Nome de nota inválido.' };
     }
@@ -108,7 +151,7 @@ export async function savePad(
       clientId: CLIENT_ID
     };
 
-    const response = await fetch(`/api/pads/${encodeURIComponent(slug)}`, {
+    const response = await fetch(`/api/pads/${encodeSlugPath(slug)}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload)

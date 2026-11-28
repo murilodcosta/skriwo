@@ -2,35 +2,64 @@
   import { onMount } from 'svelte';
   import Home from './lib/components/Home.svelte';
   import Editor from './lib/components/Editor.svelte';
+  import LegalModal from './lib/components/LegalModal.svelte';
   import { validateSlug } from './lib/api/client';
 
-  let currentSlug = $state(extractSlugFromPath(window.location.pathname));
+  type RouteView =
+    | { kind: 'home' }
+    | { kind: 'legal' }
+    | { kind: 'pad'; slug: string };
 
-  function extractSlugFromPath(pathname: string): string {
+  let currentView = $state<RouteView>(resolveRoute(window.location.pathname));
+
+  function resolveRoute(pathname: string): RouteView {
     const raw = pathname.replace(/^\/+|\/+$/g, '');
-    if (!raw) return '';
+    if (!raw) {
+      return { kind: 'home' };
+    }
+    if (raw.toLowerCase() === 'legal' || raw.toLowerCase() === 'privacy') {
+      return { kind: 'legal' };
+    }
     const check = validateSlug(raw);
-    return check.valid ? check.slug : raw;
+    return { kind: 'pad', slug: check.valid ? check.slug : raw };
   }
 
-  function navigateTo(slug: string) {
+  function updateDocumentTitle(view: RouteView) {
+    if (view.kind === 'home') {
+      document.title = 'Skriwo';
+    } else if (view.kind === 'legal') {
+      document.title = 'Privacidade & Termos — Skriwo';
+    } else {
+      document.title = `${view.slug} — Skriwo`;
+    }
+  }
+
+  function navigateToSlug(slug: string) {
     const targetPath = slug ? `/${slug}` : '/';
     if (window.location.pathname !== targetPath) {
       window.history.pushState({}, '', targetPath);
     }
-    currentSlug = slug;
-    document.title = slug ? `${slug} — Skriwo` : 'Skriwo';
+    currentView = slug ? { kind: 'pad', slug } : { kind: 'home' };
+    updateDocumentTitle(currentView);
+  }
+
+  function navigateToLegal() {
+    if (window.location.pathname !== '/legal') {
+      window.history.pushState({}, '', '/legal');
+    }
+    currentView = { kind: 'legal' };
+    updateDocumentTitle(currentView);
   }
 
   onMount(() => {
-    if (currentSlug && window.location.pathname !== `/${currentSlug}`) {
-      window.history.replaceState({}, '', `/${currentSlug}`);
+    if (currentView.kind === 'pad' && window.location.pathname !== `/${currentView.slug}`) {
+      window.history.replaceState({}, '', `/${currentView.slug}`);
     }
-    document.title = currentSlug ? `${currentSlug} — Skriwo` : 'Skriwo';
+    updateDocumentTitle(currentView);
 
     const handlePopState = () => {
-      currentSlug = extractSlugFromPath(window.location.pathname);
-      document.title = currentSlug ? `${currentSlug} — Skriwo` : 'Skriwo';
+      currentView = resolveRoute(window.location.pathname);
+      updateDocumentTitle(currentView);
     };
 
     window.addEventListener('popstate', handlePopState);
@@ -38,8 +67,14 @@
   });
 </script>
 
-{#if !currentSlug}
-  <Home onOpenSlug={navigateTo} />
+{#if currentView.kind === 'home'}
+  <Home onOpenSlug={navigateToSlug} onOpenLegal={navigateToLegal} />
+{:else if currentView.kind === 'legal'}
+  <LegalModal onClose={() => navigateToSlug('')} />
 {:else}
-  <Editor slug={currentSlug} onBackHome={() => navigateTo('')} />
+  <Editor
+    slug={currentView.slug}
+    onBackHome={() => navigateToSlug('')}
+    onNavigateSlug={navigateToSlug}
+  />
 {/if}

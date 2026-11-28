@@ -1,4 +1,4 @@
-import { CLIENT_ID, type PadUpdateEvent } from './client';
+import { CLIENT_ID, encodeSlugPath, type PadUpdateEvent } from './client';
 
 export interface PadStreamCallbacks {
   onOpen?: () => void;
@@ -11,7 +11,7 @@ export interface PadStreamCallbacks {
  * suppressing echo events originating from this browser tab's CLIENT_ID.
  */
 export function subscribeToPadStream(slug: string, callbacks: PadStreamCallbacks): () => void {
-  const es = new EventSource(`/api/pads/${encodeURIComponent(slug)}/stream`);
+  const es = new EventSource(`/api/pads/${encodeSlugPath(slug)}/stream`);
 
   es.onopen = () => {
     callbacks.onOpen?.();

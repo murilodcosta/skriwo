@@ -1,15 +1,16 @@
 <script lang="ts">
   import { tick } from 'svelte';
-  import { fetchPad, savePad } from '../api/client';
+  import { fetchPad, MAX_SLUG_DEPTH, savePad, validateSlug } from '../api/client';
   import { subscribeToPadStream } from '../api/sse';
   import ThemeToggle from './ThemeToggle.svelte';
 
   interface Props {
     slug: string;
     onBackHome: () => void;
+    onNavigateSlug: (targetSlug: string) => void;
   }
 
-  let { slug, onBackHome }: Props = $props();
+  let { slug, onBackHome, onNavigateSlug }: Props = $props();
 
   type SyncStatus = 'carregando' | 'salvo' | 'salvando' | 'reconectando' | 'conflito' | 'erro';
 
@@ -18,15 +19,31 @@
 
   let content = $state('');
   let version = $state<number | null>(null);
+  let subpages = $state<string[]>([]);
   let status = $state<SyncStatus>('carregando');
   let errorDetail = $state('');
   let hasPendingLocalChanges = $state(false);
   let conflictData = $state<{ serverVersion: number; serverContent: string } | null>(null);
 
+  let creatingSubpage = $state(false);
+  let newSubpageInput = $state('');
+  let subpageError = $state('');
+
   let textareaEl = $state<HTMLTextAreaElement | null>(null);
   let debounceTimer: ReturnType<typeof setTimeout> | null = null;
   let saveInFlight = false;
   let queuedSaveAfterFlight = false;
+
+  let breadcrumbSegments = $derived.by(() => {
+    const parts = slug.split('/');
+    return parts.map((label, idx) => ({
+      label,
+      fullPath: parts.slice(0, idx + 1).join('/'),
+      isLast: idx === parts.length - 1
+    }));
+  });
+
+  let canCreateChildSubpage = $derived(slug.split('/').length < MAX_SLUG_DEPTH);
 
   let statusLabel = $derived.by(() => {
     switch (status) {
@@ -44,6 +61,30 @@
         return errorDetail || 'Erro';
     }
   });
+
+  function formatRelativeSubpage(childSlug: string): string {
+    const prefix = slug + '/';
+    return childSlug.startsWith(prefix) ? '/' + childSlug.slice(prefix.length) : '/' + childSlug;
+  }
+
+  function handleSubpageCreateSubmit(event: SubmitEvent) {
+    event.preventDefault();
+    const cleanedChild = newSubpageInput.trim().replace(/^\/+|\/+$/g, '');
+    if (!cleanedChild) {
+      creatingSubpage = false;
+      return;
+    }
+    const candidate = `${slug}/${cleanedChild}`;
+    const check = validateSlug(candidate);
+    if (!check.valid) {
+      subpageError = check.reason;
+      return;
+    }
+    subpageError = '';
+    newSubpageInput = '';
+    creatingSubpage = false;
+    onNavigateSlug(check.slug);
+  }
 
   function clearDebounce() {
     if (debounceTimer !== null) {
@@ -98,6 +139,9 @@
 
       if (result.status === 'ok') {
         version = result.pad.version;
+        if (result.pad.subpages) {
+          subpages = result.pad.subpages;
+        }
         if (content === snapshotToSave) {
           hasPendingLocalChanges = false;
           status = 'salvo';
@@ -177,10 +221,14 @@
 
     content = '';
     version = null;
+    subpages = [];
     status = 'carregando';
     errorDetail = '';
     hasPendingLocalChanges = false;
     conflictData = null;
+    creatingSubpage = false;
+    newSubpageInput = '';
+    subpageError = '';
     clearDebounce();
 
     (async () => {
@@ -190,10 +238,12 @@
       if (result.status === 'ok') {
         content = result.pad.content ?? '';
         version = result.pad.version;
+        subpages = result.pad.subpages ?? [];
         status = 'salvo';
       } else if (result.status === 'not_found') {
         content = '';
         version = null;
+        subpages = result.subpages;
         status = 'salvo';
       } else {
         status = 'erro';
@@ -246,13 +296,25 @@
 
 <div class="editor-shell">
   <header class="topbar">
-    <div class="topbar-left">
+    <nav class="topbar-left" aria-label="Caminho da nota">
       <button type="button" class="brand-link" onclick={onBackHome} aria-label="Voltar para o início">
         skriwo
       </button>
-      <span class="divider">/</span>
-      <span class="slug-title">{slug}</span>
-    </div>
+      {#each breadcrumbSegments as seg (seg.fullPath)}
+        <span class="divider">/</span>
+        {#if seg.isLast}
+          <span class="slug-title">{seg.label}</span>
+        {:else}
+          <button
+            type="button"
+            class="breadcrumb-link"
+            onclick={() => onNavigateSlug(seg.fullPath)}
+          >
+            {seg.label}
+          </button>
+        {/if}
+      {/each}
+    </nav>
 
     <div class="topbar-right">
       <span
@@ -267,6 +329,75 @@
       <ThemeToggle />
     </div>
   </header>
+
+  {#if subpages.length > 0 || canCreateChildSubpage}
+    <div class="subpages-bar">
+      <div class="subpages-list">
+        <span class="subpages-label">subpáginas:</span>
+        {#if subpages.length === 0}
+          <span class="subpages-empty">nenhuma criada</span>
+        {:else}
+          {#each subpages as childSlug (childSlug)}
+            <button
+              type="button"
+              class="subpage-chip"
+              onclick={() => onNavigateSlug(childSlug)}
+            >
+              {formatRelativeSubpage(childSlug)}
+            </button>
+          {/each}
+        {/if}
+
+        {#if canCreateChildSubpage}
+          {#if !creatingSubpage}
+            <button
+              type="button"
+              class="subpage-add-btn"
+              onclick={() => {
+                creatingSubpage = true;
+                subpageError = '';
+              }}
+            >
+              + nova
+            </button>
+          {:else}
+            <form class="subpage-form" onsubmit={handleSubpageCreateSubmit}>
+              <span class="subpage-prefix">/</span>
+              <!-- svelte-ignore a11y_autofocus -->
+              <input
+                type="text"
+                class="subpage-input"
+                bind:value={newSubpageInput}
+                placeholder="nome-da-subpagina"
+                autofocus
+                onkeydown={(e) => {
+                  if (e.key === 'Escape') {
+                    creatingSubpage = false;
+                    subpageError = '';
+                  }
+                }}
+              />
+              <button type="submit" class="subpage-confirm-btn">ir →</button>
+              <button
+                type="button"
+                class="subpage-cancel-btn"
+                onclick={() => {
+                  creatingSubpage = false;
+                  subpageError = '';
+                }}
+              >
+                ×
+              </button>
+            </form>
+          {/if}
+        {/if}
+      </div>
+
+      {#if subpageError}
+        <span class="subpage-error">{subpageError}</span>
+      {/if}
+    </div>
+  {/if}
 
   {#if conflictData}
     <div class="conflict-bar" role="alert">
@@ -313,6 +444,7 @@
     flex-shrink: 0;
     font-family: var(--font-mono);
     font-size: 0.85rem;
+    gap: 12px;
   }
 
   .topbar-left {
@@ -320,6 +452,7 @@
     align-items: center;
     gap: 6px;
     min-width: 0;
+    overflow-x: auto;
   }
 
   .brand-link {
@@ -333,15 +466,35 @@
     cursor: pointer;
     padding: 2px 0;
     transition: color 0.15s ease;
+    flex-shrink: 0;
   }
 
   .brand-link:hover {
     color: var(--fg);
   }
 
+  .breadcrumb-link {
+    background: transparent;
+    border: none;
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    cursor: pointer;
+    padding: 2px 0;
+    transition: color 0.15s ease;
+    white-space: nowrap;
+  }
+
+  .breadcrumb-link:hover {
+    color: var(--fg);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
   .divider {
     color: var(--muted);
     user-select: none;
+    flex-shrink: 0;
   }
 
   .slug-title {
@@ -387,6 +540,125 @@
   .status-indicator.warning .status-dot {
     background-color: transparent;
     border: 1.5px solid var(--fg);
+  }
+
+  /* Subpages Bar */
+  .subpages-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    min-height: 34px;
+    padding: 4px 20px;
+    border-bottom: 1px solid var(--line);
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+    flex-shrink: 0;
+  }
+
+  .subpages-list {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .subpages-label {
+    color: var(--muted);
+    user-select: none;
+  }
+
+  .subpages-empty {
+    color: var(--muted);
+    opacity: 0.6;
+  }
+
+  .subpage-chip {
+    background: transparent;
+    border: 1px solid var(--line);
+    color: var(--fg);
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    padding: 2px 8px;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+  }
+
+  .subpage-chip:hover {
+    border-color: var(--fg);
+    background-color: var(--fg);
+    color: var(--bg);
+  }
+
+  .subpage-add-btn {
+    background: transparent;
+    border: 1px dashed var(--line);
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    padding: 2px 8px;
+    cursor: pointer;
+    transition: color 0.15s ease, border-color 0.15s ease;
+  }
+
+  .subpage-add-btn:hover {
+    color: var(--fg);
+    border-color: var(--fg);
+  }
+
+  .subpage-form {
+    display: inline-flex;
+    align-items: center;
+    border: 1px solid var(--fg);
+    padding-left: 6px;
+  }
+
+  .subpage-prefix {
+    color: var(--muted);
+    user-select: none;
+  }
+
+  .subpage-input {
+    background: transparent;
+    border: none;
+    color: var(--fg);
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    padding: 2px 6px;
+    width: 145px;
+    outline: none;
+  }
+
+  .subpage-confirm-btn,
+  .subpage-cancel-btn {
+    background: transparent;
+    border: none;
+    border-left: 1px solid var(--line);
+    color: var(--fg);
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    padding: 2px 7px;
+    cursor: pointer;
+  }
+
+  .subpage-confirm-btn:hover {
+    background-color: var(--fg);
+    color: var(--bg);
+  }
+
+  .subpage-cancel-btn {
+    color: var(--muted);
+  }
+
+  .subpage-cancel-btn:hover {
+    color: var(--fg);
+  }
+
+  .subpage-error {
+    color: var(--fg);
+    text-decoration: underline;
+    font-size: 0.74rem;
   }
 
   .conflict-bar {
@@ -461,6 +733,7 @@
 
   @media (min-width: 768px) {
     .topbar,
+    .subpages-bar,
     .conflict-bar {
       padding-left: 32px;
       padding-right: 32px;

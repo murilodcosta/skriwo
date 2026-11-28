@@ -4,9 +4,10 @@
 
   interface Props {
     onOpenSlug: (slug: string) => void;
+    onOpenLegal: () => void;
   }
 
-  let { onOpenSlug }: Props = $props();
+  let { onOpenSlug, onOpenLegal }: Props = $props();
 
   let rawInput = $state('');
   let errorMessage = $state('');
@@ -71,6 +72,24 @@
       {/if}
     </div>
   </main>
+
+  <footer class="home-footer">
+    <span class="copyright">© 2026 Murilo Dias da Costa</span>
+    <nav class="footer-links" aria-label="Links institucionais">
+      <button type="button" class="footer-link" onclick={onOpenLegal}>
+        Privacidade &amp; Termos
+      </button>
+      <span class="sep">·</span>
+      <a
+        class="footer-link"
+        href="https://github.com/murilodcosta/skriwo"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        GitHub ↗
+      </a>
+    </nav>
+  </footer>
 </div>
 
 <style>
@@ -96,12 +115,12 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 24px 24px 68px;
+    padding: 24px;
   }
 
   .home-box {
     width: 100%;
-    max-width: 440px;
+    max-width: 460px;
     display: flex;
     flex-direction: column;
     gap: 24px;
@@ -142,7 +161,7 @@
     align-items: center;
     padding: 0 14px;
     font-family: var(--font-mono);
-    font-size: 0.95rem;
+    font-size: 0.92rem;
     cursor: text;
   }
 
@@ -160,7 +179,7 @@
     background: transparent;
     color: var(--fg);
     font-family: var(--font-mono);
-    font-size: 0.95rem;
+    font-size: 0.92rem;
     outline: none;
   }
 
@@ -205,8 +224,51 @@
     color: var(--fg);
   }
 
+  .home-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 14px 20px;
+    border-top: 1px solid var(--line);
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+    color: var(--muted);
+    flex-shrink: 0;
+  }
+
+  .footer-links {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .footer-link {
+    background: transparent;
+    border: none;
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+    text-decoration: none;
+    cursor: pointer;
+    padding: 0;
+    transition: color 0.15s ease;
+  }
+
+  .footer-link:hover {
+    color: var(--fg);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .sep {
+    user-select: none;
+  }
+
   @media (min-width: 768px) {
-    .home-topbar {
+    .home-topbar,
+    .home-footer {
       padding-left: 32px;
       padding-right: 32px;
     }

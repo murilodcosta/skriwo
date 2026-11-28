@@ -14,11 +14,11 @@ export interface paths {
 
 export interface components {
   schemas: {
-    /** @description Representation of a pad with its current content and optimistic lock version */
+    /** @description Representation of a pad with its current content, optimistic lock version, and existing subpages */
     NoteResponse: {
       /**
-       * @description Normalized URL-friendly pad identifier
-       * @example my-note
+       * @description Normalized URL-friendly pad identifier (supports nested paths up to 5 levels)
+       * @example my-note/subpage
        */
       slug: string;
       /**
@@ -42,6 +42,10 @@ export interface components {
        * @description Last update timestamp
        */
       updatedAt?: string | null;
+      /**
+       * @description Slugs of existing subpages nested under this pad
+       */
+      subpages?: string[];
     };
     /** @description Payload for creating or updating a pad */
     UpdateNoteRequest: {
@@ -75,6 +79,7 @@ export interface components {
       currentVersion?: number;
       currentContent?: string | null;
       retryAfterSeconds?: number;
+      subpages?: string[];
       timestamp?: string;
       [key: string]: unknown;
     };
