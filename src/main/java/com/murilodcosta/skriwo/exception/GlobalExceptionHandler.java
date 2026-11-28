@@ -23,6 +23,7 @@ public class GlobalExceptionHandler {
         ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, ex.getMessage());
         problemDetail.setTitle("Note Not Found");
         problemDetail.setType(URI.create("https://skriwo.com/errors/not-found"));
+        problemDetail.setProperty("subpages", ex.getSubpages());
         problemDetail.setProperty("timestamp", Instant.now());
         return problemDetail;
     }

@@ -73,7 +73,7 @@ class NoteServiceTest {
         assertThatThrownBy(() -> noteService.getNoteBySlug("api"))
                 .isInstanceOf(InvalidSlugException.class);
 
-        assertThatThrownBy(() -> noteService.upsertNote("invalid/slug", new UpdateNoteRequest("content")))
+        assertThatThrownBy(() -> noteService.upsertNote("invalid//slug", new UpdateNoteRequest("content")))
                 .isInstanceOf(InvalidSlugException.class);
 
         assertThatThrownBy(() -> noteService.subscribeToNoteStream("actuator"))

@@ -186,4 +186,32 @@ class NoteIntegrationTest {
                 .andExpect(jsonPath("$.components.schemas.NoteResponse").exists())
                 .andExpect(jsonPath("$.components.schemas.UpdateNoteRequest").exists());
     }
+
+    @Test
+    @DisplayName("Should create nested subpages and list them in parent NoteResponse")
+    void shouldCreateNestedSubpagesAndListInParent() throws Exception {
+        mockMvc.perform(put("/api/pads/teste")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"content\":\"Root page\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.slug").value("teste"));
+
+        mockMvc.perform(put("/api/pads/teste/teste2")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"content\":\"Subpage 2\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.slug").value("teste/teste2"));
+
+        mockMvc.perform(put("/api/pads/teste/reuniao")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"content\":\"Subpage reuniao\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.slug").value("teste/reuniao"));
+
+        mockMvc.perform(get("/api/pads/teste"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.slug").value("teste"))
+                .andExpect(jsonPath("$.subpages[0]").value("teste/reuniao"))
+                .andExpect(jsonPath("$.subpages[1]").value("teste/teste2"));
+    }
 }

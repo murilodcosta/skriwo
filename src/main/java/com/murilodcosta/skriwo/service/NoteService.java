@@ -38,9 +38,10 @@ public class NoteService {
     @Transactional(readOnly = true)
     public NoteResponse getNoteBySlug(String rawSlug) {
         String slug = SlugValidator.validate(rawSlug);
+        List<String> subpages = noteRepository.findSubpageSlugsByPrefix(slug + "/");
         return noteRepository.findBySlug(slug)
-                .map(NoteResponse::fromEntity)
-                .orElseThrow(() -> new NoteNotFoundException("Note not found with slug: " + slug));
+                .map(note -> NoteResponse.fromEntity(note, subpages))
+                .orElseThrow(() -> new NoteNotFoundException("Note not found with slug: " + slug, subpages));
     }
 
     @Transactional
@@ -66,7 +67,8 @@ public class NoteService {
                 .orElseGet(() -> new Note(slug, content));
 
         Note savedNote = noteRepository.saveAndFlush(note);
-        NoteResponse response = NoteResponse.fromEntity(savedNote);
+        List<String> subpages = noteRepository.findSubpageSlugsByPrefix(slug + "/");
+        NoteResponse response = NoteResponse.fromEntity(savedNote, subpages);
 
         // Notify all clients subscribed to this pad slug with clientId for echo filtering
         broadcastPadUpdate(slug, new PadUpdateEvent(savedNote.getContent(), savedNote.getVersion(), clientId));
