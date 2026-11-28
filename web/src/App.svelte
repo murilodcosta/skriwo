@@ -1,12 +1,16 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import Home from './lib/components/Home.svelte';
+  import Editor from './lib/components/Editor.svelte';
+  import { validateSlug } from './lib/api/client';
 
   let currentSlug = $state(extractSlugFromPath(window.location.pathname));
 
   function extractSlugFromPath(pathname: string): string {
-    const trimmed = pathname.replace(/^\/+|\/+$/g, '');
-    return trimmed;
+    const raw = pathname.replace(/^\/+|\/+$/g, '');
+    if (!raw) return '';
+    const check = validateSlug(raw);
+    return check.valid ? check.slug : raw;
   }
 
   function navigateTo(slug: string) {
@@ -19,6 +23,9 @@
   }
 
   onMount(() => {
+    if (currentSlug && window.location.pathname !== `/${currentSlug}`) {
+      window.history.replaceState({}, '', `/${currentSlug}`);
+    }
     document.title = currentSlug ? `${currentSlug} — Skriwo` : 'Skriwo';
 
     const handlePopState = () => {
@@ -34,13 +41,5 @@
 {#if !currentSlug}
   <Home onOpenSlug={navigateTo} />
 {:else}
-  <div style="padding: 24px; font-family: var(--font-mono);">
-    <button
-      onclick={() => navigateTo('')}
-      style="background: transparent; border: none; color: var(--muted); cursor: pointer; font-family: inherit;"
-    >
-      ← skriwo
-    </button>
-    <p style="margin-top: 16px;">Nota selecionada: <strong>/{currentSlug}</strong></p>
-  </div>
+  <Editor slug={currentSlug} onBackHome={() => navigateTo('')} />
 {/if}
