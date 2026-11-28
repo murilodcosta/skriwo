@@ -90,3 +90,8 @@ ehthumbs.db
 Thumbs.db
 desktop.ini
 Desktop.ini
+
+### Frontend (web/) ###
+web/node_modules/
+web/dist/
+web/.svelte-kit/
