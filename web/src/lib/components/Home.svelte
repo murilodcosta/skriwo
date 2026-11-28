@@ -1,5 +1,6 @@
 <script lang="ts">
   import { normalizeSlug, validateSlug } from '../api/client';
+  import ThemeToggle from './ThemeToggle.svelte';
 
   interface Props {
     onOpenSlug: (slug: string) => void;
@@ -31,48 +32,71 @@
 </script>
 
 <div class="home-shell">
-  <div class="home-box">
-    <header class="brand-header">
-      <h1 class="brand-title">skriwo</h1>
-      <p class="brand-subtitle">abriu uma url, escreveu, está salvo.</p>
-    </header>
+  <header class="home-topbar">
+    <ThemeToggle />
+  </header>
 
-    <form class="slug-form" onsubmit={handleSubmit} novalidate>
-      <label class="slug-field" for="slug-input">
-        <span class="domain-prefix">skriwo.com/</span>
-        <!-- svelte-ignore a11y_autofocus -->
-        <input
-          id="slug-input"
-          type="text"
-          bind:value={rawInput}
-          oninput={handleInput}
-          placeholder="minha-nota"
-          autocomplete="off"
-          autocapitalize="off"
-          spellcheck="false"
-          autofocus
-        />
-      </label>
-      <button type="submit" class="go-btn" aria-label="Abrir ou criar nota">
-        →
-      </button>
-    </form>
+  <main class="home-center">
+    <div class="home-box">
+      <div class="brand-header">
+        <h1 class="brand-title">skriwo</h1>
+        <p class="brand-subtitle">Sem login, sem cadastro. Só uma URL e uma folha em branco.</p>
+      </div>
 
-    {#if errorMessage}
-      <p class="feedback error" role="alert">{errorMessage}</p>
-    {:else if normalizedPreview && normalizedPreview !== rawInput.trim()}
-      <p class="feedback preview">abrirá como <span>/{normalizedPreview}</span></p>
-    {/if}
-  </div>
+      <form class="slug-form" onsubmit={handleSubmit} novalidate>
+        <label class="slug-field" for="slug-input">
+          <span class="domain-prefix">skriwo.com/</span>
+          <!-- svelte-ignore a11y_autofocus -->
+          <input
+            id="slug-input"
+            type="text"
+            bind:value={rawInput}
+            oninput={handleInput}
+            placeholder="minha-nota"
+            autocomplete="off"
+            autocapitalize="off"
+            spellcheck="false"
+            autofocus
+          />
+        </label>
+        <button type="submit" class="go-btn" aria-label="Abrir ou criar nota">
+          →
+        </button>
+      </form>
+
+      {#if errorMessage}
+        <p class="feedback error" role="alert">{errorMessage}</p>
+      {:else if normalizedPreview && normalizedPreview !== rawInput.trim()}
+        <p class="feedback preview">abrirá como <span>/{normalizedPreview}</span></p>
+      {/if}
+    </div>
+  </main>
 </div>
 
 <style>
   .home-shell {
     min-height: 100vh;
     display: flex;
+    flex-direction: column;
+  }
+
+  .home-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    height: 44px;
+    padding: 0 20px;
+    flex-shrink: 0;
+    position: relative;
+    z-index: 10;
+  }
+
+  .home-center {
+    flex: 1;
+    display: flex;
     align-items: center;
     justify-content: center;
-    padding: 24px;
+    padding: 24px 24px 68px;
   }
 
   .home-box {
@@ -179,5 +203,12 @@
 
   .feedback.preview span {
     color: var(--fg);
+  }
+
+  @media (min-width: 768px) {
+    .home-topbar {
+      padding-left: 32px;
+      padding-right: 32px;
+    }
   }
 </style>

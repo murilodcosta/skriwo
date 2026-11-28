@@ -2,6 +2,7 @@
   import { tick } from 'svelte';
   import { fetchPad, savePad } from '../api/client';
   import { subscribeToPadStream } from '../api/sse';
+  import ThemeToggle from './ThemeToggle.svelte';
 
   interface Props {
     slug: string;
@@ -263,6 +264,7 @@
         <span class="status-dot"></span>
         <span>{statusLabel}</span>
       </span>
+      <ThemeToggle />
     </div>
   </header>
 

@@ -1,4 +1,5 @@
-:root {
+:root,
+html[data-theme="light"] {
   --bg: #ffffff;
   --fg: #0a0a0a;
   --muted: #737373;
@@ -7,8 +8,15 @@
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
+html[data-theme="dark"] {
+  --bg: #0a0a0a;
+  --fg: #fafafa;
+  --muted: #a3a3a3;
+  --line: #262626;
+}
+
 @media (prefers-color-scheme: dark) {
-  :root {
+  html:not([data-theme="light"]) {
     --bg: #0a0a0a;
     --fg: #fafafa;
     --muted: #a3a3a3;

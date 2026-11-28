@@ -5,7 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Skriwo — Dev Test Console</title>
     <style>
-        :root {
+        :root,
+        html[data-theme="light"] {
             --bg: #ffffff;
             --surface: #fafafa;
             --fg: #0a0a0a;
@@ -18,8 +19,19 @@
             --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
         }
 
+        html[data-theme="dark"] {
+            --bg: #0a0a0a;
+            --surface: #111111;
+            --fg: #f5f5f5;
+            --muted: #888888;
+            --line: #262626;
+            --line-strong: #f5f5f5;
+            --inv-bg: #f5f5f5;
+            --inv-fg: #0a0a0a;
+        }
+
         @media (prefers-color-scheme: dark) {
-            :root {
+            html:not([data-theme="light"]) {
                 --bg: #0a0a0a;
                 --surface: #111111;
                 --fg: #f5f5f5;
@@ -315,6 +327,7 @@
             </div>
             <button id="btnConnect" onclick="toggleConnection()">Connect SSE</button>
             <button id="btnSave" class="primary" onclick="saveNote()">Save (PUT)</button>
+            <button id="btnTheme" onclick="toggleTheme()" title="Toggle Light/Dark theme">☾ Dark</button>
         </div>
     </header>
 
@@ -409,6 +422,27 @@
         const logList = document.getElementById('logList');
         const conflictBanner = document.getElementById('conflictBanner');
         const conflictServerVersion = document.getElementById('conflictServerVersion');
+        const btnTheme = document.getElementById('btnTheme');
+
+        function initTheme() {
+            const saved = localStorage.getItem('skriwo-theme');
+            const initial = (saved === 'light' || saved === 'dark')
+                ? saved
+                : (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+            applyTheme(initial);
+        }
+
+        function applyTheme(mode) {
+            document.documentElement.setAttribute('data-theme', mode);
+            btnTheme.textContent = mode === 'dark' ? '☀ Light' : '☾ Dark';
+        }
+
+        function toggleTheme() {
+            const current = document.documentElement.getAttribute('data-theme') || 'light';
+            const next = current === 'dark' ? 'light' : 'dark';
+            localStorage.setItem('skriwo-theme', next);
+            applyTheme(next);
+        }
 
         clientIdDisplay.innerText = myClientId.substring(0, 8);
 
@@ -646,6 +680,7 @@
         }
 
         window.addEventListener('DOMContentLoaded', () => {
+            initTheme();
             updateCharCount();
             connectStream();
         });
