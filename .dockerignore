@@ -1,0 +1,25 @@
+# Git & IDE
+.git
+.gitignore
+.idea
+.vscode
+*.iml
+
+# Secrets & local environment files (NEVER allow inside Docker build context)
+.env
+.env.*
+!.env.example
+docker-compose*.yml
+
+# Build outputs & caches
+target/
+web/node_modules/
+web/dist/
+web/.svelte-kit/
+
+# Documentation & OS files
+README.md
+LICENSE
+*.md
+.DS_Store
+Thumbs.db

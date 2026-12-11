@@ -1,0 +1,29 @@
+{$SITE_ADDRESS::80} {
+    # Security headers
+    header {
+        -Server
+        X-Content-Type-Options "nosniff"
+        X-Frame-Options "DENY"
+        Referrer-Policy "strict-origin-when-cross-origin"
+    }
+
+    # Backend API & SSE (flush_interval -1 disables buffering so SSE events deliver immediately)
+    handle /api/* {
+        reverse_proxy skriwo-api:8080 {
+            flush_interval -1
+        }
+    }
+
+    # Health check endpoint
+    handle /actuator/health {
+        reverse_proxy skriwo-api:8080
+    }
+
+    # Frontend SPA (Svelte 5 static build with fallback to index.html for /{slug} routes)
+    handle {
+        root * /srv/web
+        encode zstd gzip
+        try_files {path} /index.html
+        file_server
+    }
+}
