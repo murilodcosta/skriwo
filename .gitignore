@@ -64,6 +64,7 @@ application-secrets.yaml
 *.sql.tar
 *.dump
 *.backup
+backups/
 pg_data/
 postgres-data/
 .data/
