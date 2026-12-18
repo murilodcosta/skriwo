@@ -1,0 +1,72 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend-test:
+    name: Backend Tests (Java 21 + Testcontainers)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+
+      - name: Run Maven test suite (Unit + Testcontainers Integration)
+        run: |
+          chmod +x mvnw
+          sed -i 's/\r$//' mvnw
+          ./mvnw test -B
+
+  frontend-check:
+    name: Frontend Check & Build (Svelte 5 + Vite)
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: web
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Audit frontend source for leaked backend env vars
+        run: |
+          if grep -rnE "import\.meta\.env|process\.env|VITE_|DB_PASSWORD|DB_USERNAME|DB_URL|R2_SECRET_ACCESS_KEY" src/; then
+            echo "ERROR: Environment variable reference detected in web/src/!"
+            exit 1
+          fi
+          echo "Security audit passed: zero env var references in web/src/."
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Type-check Svelte & TypeScript
+        run: npm run check
+
+      - name: Production bundle build
+        run: npm run build
